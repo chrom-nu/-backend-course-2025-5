@@ -1,0 +1,3 @@
+curl localhost:5000/302
+curl -X PUT localhost:50/400 -H "Content-Type:image/jpeg" --data-binary "@test_img/400.jpg"
+curl -X DELETE localhost:50/400
