@@ -2,6 +2,7 @@ import { Command } from "commander";
 import http from "http";
 import fs from "fs";
 import path from "path";
+import superagent from "superagent"
 
 const program = new Command()
 program
@@ -27,6 +28,13 @@ const server = http.createServer(async (req, res) =>{
     const url_split = req.url.split('/')
     const code = url_split[url_split.length - 1]
 
+    if(!Number.isInteger(parseInt(code)))
+    {
+        res.writeHead(404, {"Content-Type":"text/plain"})
+        res.end(`Incorrect code: "${code}"`)
+        return;
+    }
+    
     const filename = path.join(cacheFolder,`/${code}.jpg`);
 
     switch(method) {
@@ -38,8 +46,21 @@ const server = http.createServer(async (req, res) =>{
                 res.writeHead(200, {"Content-Type": "image/jpeg"})
                 res.end(picture)
             } else {
-                res.writeHead(404, {"Content-type": "text/plain"})
-                res.end("Not Found")
+
+                try {
+                    let url = `https://http.cat/${code}`
+                    const response = await superagent.get(url).responseType('blob');
+
+                    await fs.promises.writeFile(filename, response.body);
+
+                    res.writeHead(200, { "Content-Type": "image/jpeg" });
+                    res.end(response.body);
+                } catch(err) {
+                    console.error(err);
+
+                    res.writeHead(404, { "Content-Type": "text/plain" });
+                    res.end("Not Found");
+                }
             }
             break;
         
